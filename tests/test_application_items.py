@@ -236,6 +236,17 @@ class TestFlow(unittest.TestCase):
             with self.assertRaisesRegex(RuntimeError, "tạo mới"):  # không gộp vào #7 của parent khác
                 items.new_item(CFG, WF, "Task", "Thêm API", parent=2)
 
+    def test_new_cr_reopens_done_epic(self):  # Bug #217
+        self.g.add(1, "Epic", "Done")
+        self.g.issues[1]["state"] = "CLOSED"
+        self.g.add(7, "Change Request", "Triage", parent=1)
+        self.g.issues[7]["title"] = "[Change Request] Đổi stack"
+        self.g.reopen = lambda cfg, n: self.g.issues[n].update(state="OPEN")
+        with mock.patch.object(items, "load_templates", return_value={"Change Request": {"title": {}, "sections": []}}),                 mock.patch.object(items, "check_template", return_value=[]), mock.patch("builtins.print"):
+            self.assertEqual(items.new_item(CFG, WF, "Change Request", "Đổi stack", parent=1, affects=[1],
+                                            milestone="v1"), 7)
+        self.assertEqual((self.st(1), self.g.issues[1]["state"]), ("In Progress", "OPEN"))
+
     def test_ac129_2_move_from_no_status_only_to_initial(self):
         self.g.add(7, "Task", None)
         with self.assertRaisesRegex(RuleError, "chỉ chuyển được về 'Draft'"):
