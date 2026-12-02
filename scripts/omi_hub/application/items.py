@@ -10,7 +10,7 @@ from omi_hub.domain.lifecycle import BLOCKED, WAITING, allowed_statuses, check_c
 from omi_hub.domain.relations import check_links, check_parent, rollup
 from omi_hub.domain.rework import rework as rework_status
 from omi_hub.domain.templates import check_template, replace_section, with_prefix
-from omi_hub.domain.text import affected, build_body, find_marker
+from omi_hub.domain.text import MARKER, affected, build_body, find_marker
 from omi_hub.infrastructure.github import gateway as gh
 
 STATUS_WAIT = (2, 4, 8)  # giây: workflow "Item closed" của Project set Done bất đồng bộ sau khi đóng issue
@@ -264,6 +264,36 @@ def move(cfg, wf, n, target, reason=None):
         clear_current(cfg, n)
     rollup_up(cfg, wf, snap, target)
     return target  # có thể khác target yêu cầu (Ready → Waiting khi còn blocker mở)
+
+
+def split(cfg, wf, n, parts):
+    """Task quá lớn → các phần anh em (cùng parent, body chép từ Task gốc), nối blocked-by theo thứ tự;
+    issue đang chờ Task gốc chuyển sang chờ phần cuối; Task gốc → Cancelled kèm danh sách phần."""
+    parts = [p.strip() for p in parts if p.strip()]
+    if len(parts) < 2:
+        raise RuleError("Cần ít nhất 2 --part")
+    s = snapshot(cfg, n)
+    if s["type"] != "Task" or s["status"] not in ("Draft", "Ready", "Waiting", "In Progress"):
+        raise RuleError(f"#{n}: split chỉ nhận Task chưa submit (hiện: {s['type']} {s['status']})")
+    if any(p["state"] == "OPEN" for p in s["prs"]):
+        raise RuleError(f"#{n} đã có PR mở — không split")
+    body = MARKER.sub("", s["body"]).strip()
+    first_blockers = gh.blocker_numbers(cfg, n)
+    dependents = gh.open_dependents(cfg, n)
+    made = []
+    for i, title in enumerate(parts):
+        made.append(new_item(cfg, wf, "Task", title, s["parent"]["number"], milestone=s["milestone"], body=body,
+                             blocked_by=first_blockers if i == 0 else [made[-1]]))
+    last = gh.issue_db_id(cfg, made[-1])
+    for d in dependents:
+        gh.add_blocked_by(cfg, d, last)
+    if s["status"] != "Draft":  # Task gốc đã duyệt → các phần cũng duyệt (còn blocker mở → Waiting)
+        for m in made:
+            move(cfg, wf, m, "Ready")
+    refs = ", ".join(f"#{m}" for m in made)
+    move(cfg, wf, n, "Cancelled", f"Chia thành {refs}")
+    print(f"SPLIT #{n} → {refs}" + (f"; chờ phần cuối: {', '.join(f'#{d}' for d in dependents)}" if dependents else ""))
+    return made
 
 
 def rework(cfg, wf, n, reason):

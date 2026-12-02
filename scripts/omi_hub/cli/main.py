@@ -64,6 +64,9 @@ def build_parser():
     p.add_argument("number", type=_num)
     p.add_argument("status")
     p.add_argument("--reason")
+    p = sub.add_parser("split", help="chia Task thành các phần nối blocked-by, Task gốc → Cancelled")
+    p.add_argument("number", type=_num)
+    p.add_argument("--part", action="append", required=True, help="title một phần, theo thứ tự, lặp lại được")
     p = sub.add_parser("rework")
     p.add_argument("number", type=_num)
     p.add_argument("--reason", required=True)
@@ -181,6 +184,9 @@ def run(a, wf):
     elif a.cmd == "move":
         if items.move(cfg, wf, a.number, a.status, a.reason) == "Cancelled":
             pipeline.auto_handoff(cfg, wf)
+    elif a.cmd == "split":
+        items.split(cfg, wf, a.number, a.part)
+        pipeline.auto_handoff(cfg, wf)
     elif a.cmd == "rework":
         items.rework(cfg, wf, a.number, a.reason)
     elif a.cmd == "block":
