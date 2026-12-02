@@ -354,9 +354,12 @@ class TestPipeline(unittest.TestCase):
         self.g.add(2, "User Story", "In Progress", parent=1, body=AC1)
         self.g.add(3, "Task", "In Review", parent=2, prs=[dict(OPEN_PR)])
         self.g.notes[3] = ["<!-- omi:reviewed -->"]
-        with mock.patch.object(pipeline, "run_cmd", return_value=(0, "test_ac2_1 ... ok")):
+        with mock.patch.object(pipeline, "run_cmd", return_value=(0, "test_ac2_1 ... ok")) as rc:
             self.assertEqual(pipeline.qa(self.cfg, WF, 3), 0)
         self.assertEqual((self.st(3), self.st(2), self.st(1)), ("Done", "Done", "Done"))
+        cmds = [c.args[0] for c in rc.call_args_list]
+        refresh = ["git", "update-index", "-q", "--refresh"]
+        self.assertEqual(cmds[1:3], [refresh, refresh])  # sau test: trước merge (gh checkout cục bộ) và trong sync_main
         self.assertFalse((self.T / "current").exists())
 
     def test_qa_fail_reworks_and_writes_log(self):
@@ -392,7 +395,7 @@ class TestPipeline(unittest.TestCase):
             return 0, "test_ac2_1 ... ok"
         with mock.patch.object(pipeline, "run_cmd", side_effect=run), mock.patch("builtins.print"):
             self.assertEqual(pipeline.accept(dict(self.cfg, default_branch="develop"), WF, 2), 0)
-        self.assertEqual(calls, ["git fetch origin develop", "git checkout develop",
+        self.assertEqual(calls, ["git update-index -q --refresh", "git fetch origin develop", "git checkout develop",
                                  "git merge --ff-only origin/develop", "A 2"])
         self.g.issues[2]["status"] = "In QA"
         with mock.patch.object(pipeline, "run_cmd", return_value=(1, "local changes would be overwritten")):

@@ -325,6 +325,7 @@ def qa(cfg, wf, n):
         status = items.rework(cfg, wf, n, f"QA fail ({why}), log: {log.as_posix()}")
         print(f"QA FAIL #{n} ({why}) log={log.as_posix()} status={status}")
         return 1
+    refresh_index(cfg)  # gh pr merge --delete-branch checkout nhánh chính cục bộ
     gh.merge_pr(cfg, pr)
     items.move(cfg, wf, n, "Done")
     print(f"DONE #{n}")
@@ -345,9 +346,15 @@ def auto_handoff(cfg, wf):
         print(f"HANDOFF WARN: {str(e).splitlines()[0] if str(e) else type(e).__name__}")
 
 
+def refresh_index(cfg):
+    """File 'M' chỉ do stat cache (CRLF→LF, diff rỗng) làm git checkout Abort → làm mới index trước checkout."""
+    run_cmd(["git", "update-index", "-q", "--refresh"], cwd=repo_dir(cfg))
+
+
 def sync_main(cfg):
     """Nghiệm thu chạy trên nhánh chính mới nhất (đã có PR vừa merge), không phải nhánh task/bản local cũ."""
     b = cfg.get("default_branch", "main")
+    refresh_index(cfg)
     for cmd in (["git", "fetch", "origin", b], ["git", "checkout", b], ["git", "merge", "--ff-only", f"origin/{b}"]):
         code, out = run_cmd(cmd, cwd=repo_dir(cfg))
         if code:
