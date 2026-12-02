@@ -18,7 +18,7 @@ from omi_hub.domain.render import (filter_diff, pr_title, render_context, render
                                    split_diff, tail)
 from omi_hub.domain.security import DEFAULT_SECURITY, needs_security
 from omi_hub.domain.templates import check_pr, sections
-from omi_hub.domain.text import affected, find_marker
+from omi_hub.domain.text import affected, branch_name, find_marker
 from omi_hub.infrastructure.github import gateway as gh
 from omi_hub.infrastructure.shell import run_cmd
 
@@ -144,7 +144,8 @@ def start(cfg, wf, n=None):
             print("NONE")
             return None
         n = it["number"]
-    status = items.snapshot(cfg, n)["status"]
+    snap = items.snapshot(cfg, n)
+    status = snap["status"]
     if status == "Draft":
         status = items.move(cfg, wf, n, "Ready")  # còn blocker mở → Waiting, không start
     if status == "Ready":
@@ -158,7 +159,7 @@ def start(cfg, wf, n=None):
         if code:
             raise RuleError("git checkout lỗi:\n" + tail(out, 10))
     else:
-        gh.develop(cfg, n, cwd=repo_dir(cfg))
+        gh.develop(cfg, n, cwd=repo_dir(cfg), name=branch_name(n, snap["title"]))
     tmp_dir(cfg).mkdir(parents=True, exist_ok=True)
     (tmp_dir(cfg) / "current").write_text(str(n), encoding="utf-8")  # hook SessionStart nạp lại context sau /clear
     pruned = prune_tmp(cfg, n)
