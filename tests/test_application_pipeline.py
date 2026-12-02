@@ -277,6 +277,16 @@ class TestPipeline(unittest.TestCase):
             self.assertEqual(pipeline.submit(self.cfg, WF, 3)[0], 50)
         self.assertEqual((self.st(3), self.g.created), ("In Review", 0))
 
+    def test_submit_large_pr_diff_falls_back_to_git(self):  # Bug #218
+        from omi_hub.infrastructure.github.client import GhError
+        self.checked()
+        self.g.add(2, "User Story", "In Progress")
+        self.g.add(3, "Task", "In Progress", parent=2, prs=[dict(OPEN_PR)])
+        self.g.pr_diff = mock.Mock(side_effect=GhError("gh pr diff: HTTP 406 too_large"))
+        with mock.patch.object(pipeline, "run_cmd", return_value=(0, "3-x")) as rc, mock.patch("builtins.print"):
+            pipeline.submit(self.cfg, WF, 3)
+        self.assertIn(["git", "diff", "origin/main...HEAD"], [c.args[0] for c in rc.call_args_list])
+
     def test_submit_gives_up_when_never_linked(self):
         self.checked()
         self.g.add(2, "User Story", "In Progress")

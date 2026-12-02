@@ -4,7 +4,7 @@ from .planning import AC_TYPES
 from .text import MARKER
 
 
-GENERATED = ("-lock.json", ".lock", "/pnpm-lock.yaml", "/packages.lock.json")
+GENERATED = ("-lock.json", ".lock", "/pnpm-lock.yaml", "/packages.lock.json", "/go.sum")
 
 
 def filter_diff(diff_lines):

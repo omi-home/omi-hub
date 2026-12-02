@@ -20,6 +20,7 @@ from omi_hub.domain.security import DEFAULT_SECURITY, needs_security
 from omi_hub.domain.templates import check_pr, sections
 from omi_hub.domain.text import affected, branch_name, find_marker
 from omi_hub.infrastructure.github import gateway as gh
+from omi_hub.infrastructure.github.client import GhError
 from omi_hub.infrastructure.shell import run_cmd
 
 
@@ -263,7 +264,7 @@ def submit(cfg, wf, n, done=None):
     reviewers = []
     if find_marker(gh.comments(cfg, n), "reviewed") is None:  # review LLM chỉ 1 lượt mỗi task
         reviewers = ["code"] + (["security"] if sec else [])
-        diff, dropped = filter_diff(gh.pr_diff(cfg, pr).splitlines())
+        diff, dropped = filter_diff(pr_diff_text(cfg, pr, base).splitlines())
         limit = cfg.get("review_max_diff_lines", 1500)
         tmp_dir(cfg).mkdir(parents=True, exist_ok=True)
         pack = tmp_dir(cfg) / f"review-{n}.md"
@@ -294,6 +295,17 @@ def submit(cfg, wf, n, done=None):
     else:
         print(f"REVIEW #{n} PR #{pr} reviewers=none")
     return pr, reviewers
+
+
+def pr_diff_text(cfg, pr, base):
+    """Diff PR; GitHub từ chối PR quá lớn (HTTP 406 too_large, >20000 dòng) → git diff cục bộ base...HEAD."""
+    try:
+        return gh.pr_diff(cfg, pr)
+    except GhError as e:
+        code, out = run_cmd(["git", "diff", f"{base}...HEAD"], cwd=repo_dir(cfg))
+        if code:
+            raise RuleError(f"Không lấy được diff PR #{pr}: {e}\n{tail(out, 5)}") from e
+        return out
 
 
 def qa(cfg, wf, n):
