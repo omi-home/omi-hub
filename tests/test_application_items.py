@@ -247,6 +247,27 @@ class TestFlow(unittest.TestCase):
                                             milestone="v1"), 7)
         self.assertEqual((self.st(1), self.g.issues[1]["state"]), ("In Progress", "OPEN"))
 
+    def test_split_task_chains_parts_and_cancels(self):  # Bug #220
+        self.g.add(1, "Functional Requirement", "In Progress")
+        self.g.add(5, "Task", "Ready")
+        self.g.add(7, "Task", "Ready", parent=1, body="### Việc cần làm\nlớn\n\n<!-- omi:key=T1 -->")
+        self.g.add(9, "Task", "Waiting", parent=1)
+        self.g.blockers = {7: [5], 9: [7]}
+
+        def create(cfg, title, body, type_, milestone):
+            n = max(self.g.issues) + 1
+            self.g.add(n, type_, None, body=body)
+            self.g.issues[n].update(title=title, in_project=False)
+            return {"number": n, "id": n, "node_id": f"N{n}"}
+        self.g.create_issue = create
+        with mock.patch.object(items, "load_templates", return_value={"Task": {"title": {}, "sections": []}}), \
+                mock.patch.object(items, "check_template", return_value=[]), mock.patch("builtins.print"):
+            a, b = items.split(CFG, WF, 7, ["Phần 1", "Phần 2"])
+        self.assertEqual((self.g.blockers[a], self.g.blockers[b], self.g.blockers[9]), ([5], [a], [7, b]))
+        self.assertEqual((self.st(a), self.st(b), self.st(7), self.st(9)), ("Waiting", "Waiting", "Cancelled", "Waiting"))
+        self.assertEqual((self.g.issues[a]["parent"], self.g.issues[a]["body"]), (1, "### Việc cần làm\nlớn"))
+        self.assertIn(f"Chia thành #{a}, #{b}", self.g.notes[7][-1])
+
     def test_ac129_2_move_from_no_status_only_to_initial(self):
         self.g.add(7, "Task", None)
         with self.assertRaisesRegex(RuleError, "chỉ chuyển được về 'Draft'"):
