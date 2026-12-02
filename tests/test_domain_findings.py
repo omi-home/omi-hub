@@ -11,6 +11,10 @@ class TestFindings(unittest.TestCase):
         self.assertFalse(findings.add(its, "tách hàm dài", "từ #6")[1])
         self.assertFalse(findings.add([(True, "Tách hàm dài (xong ở #7)")], "Tách hàm dài", "chuyển từ #6")[1])
 
+    def test_add_drops_source_already_in_text(self):
+        its, _ = findings.add([], "Chặn SKU rỗng (từ #488)", "từ #488")
+        self.assertEqual(its, [(False, "Chặn SKU rỗng (từ #488)")])
+
     def test_render_parse_roundtrip_and_stable_codes(self):
         its = [(True, "a (từ #1)"), (False, "b (từ #2)")]
         self.assertEqual(findings.parse(findings.render(its)), its)

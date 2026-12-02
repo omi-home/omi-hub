@@ -436,6 +436,17 @@ class TestPipeline(unittest.TestCase):
         self.assertIn("## Findings mang theo\n- [2.1] Tách hàm parse (từ #4)\n- [1.2] Dọn config (từ #8)", text)
         self.assertNotIn("Đã làm", text)
 
+    def test_context_findings_dedupe_across_ancestors(self):
+        self.g.add(1, "Epic", "In Progress")
+        self.g.add(2, "Functional Requirement", "In Progress", parent=1)
+        self.g.add(3, "Task", "In Progress", parent=2)
+        self.g.notes[1] = ["<!-- omi:findings -->\n\n- [ ] Tách hàm parse (từ #4) (chuyển từ #2)"]
+        self.g.notes[2] = ["<!-- omi:findings -->\n\n- [ ] Tách hàm parse (từ #4)"]
+        with mock.patch("builtins.print"):
+            text = pipeline.context(self.cfg, 3)
+        self.assertEqual(text.count("Tách hàm parse"), 1)
+        self.assertEqual(text.count("## Findings mang theo"), 1)
+
     def test_ac122_3_submit_findings_marks_done_or_rejects(self):
         self.checked()
         self.g.add(1, "Epic", "In Progress")

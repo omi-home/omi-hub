@@ -88,9 +88,14 @@ def _ancestor_findings(cfg, anc):
 
 
 def carried_findings(cfg, anc):
-    """Finding còn mở của parent và mọi tổ tiên, mỗi dòng có mã `<p>.<i>`."""
-    return "\n".join(f"- [{code}] {t}" for p, (_, its) in _ancestor_findings(cfg, anc).items()
-                     for code, t in findings.open_codes(p, its))
+    """Finding còn mở của parent và mọi tổ tiên, mỗi dòng có mã `<p>.<i>`; cùng nội dung chỉ hiện mã gần nhất."""
+    seen, out = set(), []
+    for p, (_, its) in _ancestor_findings(cfg, anc).items():
+        for code, t in findings.open_codes(p, its):
+            if findings.core(t) not in seen:
+                seen.add(findings.core(t))
+                out.append(f"- [{code}] {t}")
+    return "\n".join(out)
 
 
 def done_findings(cfg, s, raw):
