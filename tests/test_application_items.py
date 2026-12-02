@@ -74,8 +74,10 @@ class FakeGh:
     def blocker_numbers(self, cfg, n):
         return list(self.blockers.get(n, []))
 
-    def update_body(self, cfg, n, body):
+    def update_body(self, cfg, n, body, title=None):
         self.issues[n]["body"] = body
+        if title:
+            self.issues[n]["title"] = title
 
     def open_issue_by_title(self, cfg, title):
         return next((n for n, i in self.issues.items() if i["title"] == title and i["state"] == "OPEN"), None)
@@ -273,6 +275,14 @@ class TestFlow(unittest.TestCase):
             with self.assertRaisesRegex(RuleError, "Mục sai"):
                 items.edit_item(CFG, 2, {"Việc cần làm": "y"})
         self.assertEqual(self.g.issues[2]["body"], b)  # template sai → không ghi
+
+    def test_edit_title_adds_prefix(self):  # Bug #216
+        self.g.add(2, "Task", "Ready", body="x")
+        with mock.patch.object(items, "load_templates", return_value={"Task": {"sections": []}}),                 mock.patch.object(items, "check_template", return_value=[]) as chk, mock.patch("builtins.print"):
+            items.edit_item(CFG, 2, {}, title="Phạm vi mới")
+            with self.assertRaisesRegex(RuleError, "--field hoặc --title"):
+                items.edit_item(CFG, 2, {})
+        self.assertEqual((self.g.issues[2]["title"], chk.call_args[0][2]), ("[Task] Phạm vi mới", "[Task] Phạm vi mới"))
 
     def test_new_user_story_rejected(self):
         with self.assertRaisesRegex(RuleError, "không còn tạo mới"):

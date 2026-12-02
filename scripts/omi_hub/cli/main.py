@@ -55,9 +55,10 @@ def build_parser():
     p.add_argument("--body-file")
     p.add_argument("--field", action="append", default=[], help='"Tên mục=nội dung", lặp lại được')
     p.add_argument("--blocked-by", type=_num, action="append", default=[], help="issue chặn, lặp lại được")
-    p = sub.add_parser("edit", help="thay mục body theo template")
+    p = sub.add_parser("edit", help="thay mục body theo template và/hoặc title")
     p.add_argument("number", type=_num)
-    p.add_argument("--field", action="append", required=True, help='"Tên mục=nội dung", lặp lại được')
+    p.add_argument("--field", action="append", default=[], help='"Tên mục=nội dung", lặp lại được')
+    p.add_argument("--title", help="title mới (CLI tự thêm prefix loại)")
     p.add_argument("--cr", type=_num, help="Change Request gây ra thay đổi → comment changelog")
     p = sub.add_parser("move")
     p.add_argument("number", type=_num)
@@ -166,7 +167,7 @@ def run(a, wf):
         items.new_item(cfg, wf, a.type, a.title, a.parent, a.affects, a.milestone, a.priority, a.estimate, body,
                        blocked_by=a.blocked_by)
     elif a.cmd == "edit":
-        items.edit_item(cfg, a.number, dict(f.split("=", 1) for f in a.field), a.cr)
+        items.edit_item(cfg, a.number, dict(f.split("=", 1) for f in a.field), a.cr, a.title)
     elif a.cmd == "move":
         if items.move(cfg, wf, a.number, a.status, a.reason) == "Cancelled":
             pipeline.auto_handoff(cfg, wf)
