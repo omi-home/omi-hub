@@ -20,18 +20,23 @@ def render(items):
     return "\n".join([HEAD, ""] + [f"- [{'x' if done else ' '}] {text}" for done, text in items])
 
 
-def _core(text):
+def _bare(text):
+    """Bỏ các ghi chú nguồn `(từ #n)`, `(xong ở #n)`... ở cuối dòng."""
     while SOURCE.search(text):
         text = SOURCE.sub("", text)
-    return " ".join(text.split()).casefold()
+    return " ".join(text.split())
+
+
+def core(text):
+    return _bare(text).casefold()
 
 
 def add(items, text, note):
-    """Thêm `text (note)`; bỏ qua nếu đã có dòng cùng nội dung (không tính nguồn/trạng thái)."""
+    """Thêm `text (note)` (gợi ý đã kết thúc bằng `(note)` thì không thêm lần nữa); bỏ qua nếu đã có dòng cùng nội dung."""
     text = " ".join(text.split())
-    if not text or any(_core(t) == _core(text) for _, t in items):
+    if not text or any(core(t) == core(text) for _, t in items):
         return items, False
-    return items + [(False, f"{text} ({note})")], True
+    return items + [(False, text if text.endswith(f"({note})") else f"{text} ({note})")], True
 
 
 def mark(items, idx, note):
