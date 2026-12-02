@@ -54,6 +54,17 @@ def reopen(items, idx):
             for i, (done, t) in enumerate(items, 1)]
 
 
+TAIL = re.compile(r"(?:\s*\((?:từ|xong ở|chuyển từ|chuyển lên|đóng:) [^)]*\))+\s*$")
+
+
+def edit(items, i, text):
+    """Thay nội dung dòng i (1-based), giữ trạng thái và các ghi chú nguồn cuối dòng."""
+    done, old = items[i - 1]
+    m = TAIL.search(old)
+    new = " ".join(text.split()) + (m.group(0) if m else "")
+    return items[:i - 1] + [(done, new)] + items[i:]
+
+
 def parse_codes(raw):
     """'12.1,12.3' → {12: {1, 3}}; RuleError nếu sai dạng."""
     out = {}

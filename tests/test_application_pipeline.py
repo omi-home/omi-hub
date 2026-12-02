@@ -502,6 +502,19 @@ class TestPipeline(unittest.TestCase):
         self.assertEqual(a.findings, "427.2,173.7,173.10")
         self.assertEqual(cli.build_parser().parse_args(["finding-reopen", "173.10"]).codes, "173.10")
 
+    def test_finding_close_and_edit(self):  # Bug #223
+        self.g.add(2, "Epic", "Done")
+        self.g.notes[2] = ["<!-- omi:findings -->\n\n- [ ] Dọn .NET (từ #4)\n- [ ] sai chu (từ #5)"]
+        with mock.patch("builtins.print"):
+            pipeline.close_findings(self.cfg, "2.1", "đã gỡ .NET")
+            pipeline.edit_finding(self.cfg, "2.2", "Sai chữ")
+            with self.assertRaisesRegex(RuleError, "không còn mở"):
+                pipeline.close_findings(self.cfg, "2.1", "x")
+            with self.assertRaisesRegex(RuleError, "đúng một mã"):
+                pipeline.edit_finding(self.cfg, "2.1,2.2", "x")
+        last = [c for c in self.g.notes[2] if "omi:findings" in c][-1]
+        self.assertIn("- [x] Dọn .NET (từ #4) (đóng: đã gỡ .NET)\n- [ ] Sai chữ (từ #5)", last)
+
     def test_ac122_4_findings_escalate_then_epic_reports_open(self):
         self.g.add(1, "Epic", "In Progress")
         self.g.add(2, "Functional Requirement", "In Progress", parent=1)
