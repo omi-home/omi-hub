@@ -204,19 +204,22 @@ def _link_blockers(cfg, n, nums, ids):
         print(f"#{n} blocked-by " + ", ".join(f"#{b}" for b in nums))
 
 
-def edit_item(cfg, n, fields, cr=None):
-    """Thay mục body theo template; `cr` → comment changelog trỏ Change Request."""
+def edit_item(cfg, n, fields, cr=None, title=None):
+    """Thay mục body theo template và/hoặc title; `cr` → comment changelog trỏ Change Request."""
+    if not fields and not title:
+        raise RuleError("Cần --field hoặc --title")
     s = gh.issue_snapshot(cfg, n)
     if cr is not None and gh.issue_snapshot(cfg, cr)["type"] != "Change Request":
         raise RuleError(f"#{cr} không phải Change Request")
     tpl, body = load_templates(), s["body"]
+    title = with_prefix(tpl, s["type"], title) if title else None
     for h, v in fields.items():
         body = replace_section(tpl, s["type"], body, h, v)
-    errs = check_template(tpl, s["type"], s["title"], body)
+    errs = check_template(tpl, s["type"], title or s["title"], body)
     if errs:
         raise RuleError(errs + [f"Xem khung: `template \"{s['type']}\"`"])
-    gh.update_body(cfg, n, body)
-    heads = ", ".join(f"`{h}`" for h in fields)
+    gh.update_body(cfg, n, body, title=title)
+    heads = ", ".join([f"`{h}`" for h in fields] + (["title"] if title else []))
     if cr is not None:
         gh.comment(cfg, n, f"📝 Changelog: sửa mục {heads} theo Change Request #{cr}.")
     print(f"EDITED #{n} {heads}" + (f" (CR #{cr})" if cr is not None else ""))
