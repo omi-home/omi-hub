@@ -43,12 +43,20 @@ def check_version(hub):
                    "`claude plugin marketplace update` + `claude plugin update omi-hub@<marketplace>`, khởi động lại")
 
 
+def _body(p):
+    """Nội dung so với template: LF (autocrlf trên Windows là CRLF); .yml bỏ dòng chỉ có comment."""
+    text = _lf(p).decode("utf-8")
+    if p.suffix in (".yml", ".yaml"):
+        text = "\n".join(x for x in text.splitlines() if not x.lstrip().startswith("#"))
+    return text
+
+
 def check_github_files(rendered, repo):
     want, have = rendered / ".github", repo / ".github"
 
     def same(p):
         q = have / p.relative_to(want)
-        return q.exists() and _lf(q) == _lf(p)  # autocrlf: checkout trên Windows là CRLF
+        return q.exists() and _body(q) == _body(p)
     bad = [p.relative_to(want).as_posix() for p in sorted(want.rglob("*")) if p.is_file() and not same(p)]
     if bad:
         raise Fail(f"lệch template: {', '.join(bad)}", f"{INIT} rồi commit .github/ vào develop")
