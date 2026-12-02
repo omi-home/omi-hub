@@ -87,11 +87,9 @@ class TestTemplates(unittest.TestCase):
 
     def test_optional_heading_suffix_accepted(self):  # Bug #221: chép tên mục từ `template`
         body = templates.fill(TPL, "Task", {"Việc cần làm": "x", "Ghi chú kỹ thuật (tùy chọn)": "dùng cache"})
-        self.assertIn("### Ghi chú kỹ thuật
-dùng cache", body)
+        self.assertIn("### Ghi chú kỹ thuật\ndùng cache", body)
         body = templates.replace_section(TPL, "Task", body, "Tham chiếu (tùy chọn)", "docs/a.md#b")
-        self.assertIn("### Tham chiếu
-docs/a.md#b", body)
+        self.assertIn("### Tham chiếu\ndocs/a.md#b", body)
 
     def test_skeleton(self):
         sk = templates.skeleton(TPL, "Bug")
