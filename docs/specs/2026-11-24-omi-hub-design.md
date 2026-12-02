@@ -211,6 +211,7 @@ Không có Approved → Draft: thay đổi baseline đã chốt phải đi qua C
 | Triage | Cancelled | G lý do (bị từ chối) |
 | Approved | In Progress | A khi Task con đầu tiên vào In Progress |
 | In Progress | Done | A khi mọi Task con kết thúc → plugin comment changelog vào các item Affects |
+| Approved, In Progress | Cancelled | G lý do, mọi con đã kết thúc (CR hết lý do sau khi duyệt) |
 
 **Task**
 

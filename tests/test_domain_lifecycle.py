@@ -59,6 +59,9 @@ class TestTransition(unittest.TestCase):
 
     def test_cr_approve_needs_impact(self):
         self.assertEqual(lifecycle.transition(WF, "Change Request", "Triage", "Approved"), ["impact_analysis"])
+        for st in ("Approved", "In Progress"):  # Bug #222: CR hết lý do sau khi duyệt
+            self.assertEqual(lifecycle.transition(WF, "Change Request", st, "Cancelled"),
+                             ["reason", "children_terminal"])
 
     def test_needs_human(self):
         self.assertTrue(lifecycle.needs_human(WF, "Approved"))

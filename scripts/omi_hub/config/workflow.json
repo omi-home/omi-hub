@@ -52,7 +52,8 @@
         {"from": "Triage", "to": "Approved", "guards": ["impact_analysis"]},
         {"from": "Triage", "to": "Cancelled", "guards": ["reason"]},
         {"from": "Approved", "to": "In Progress"},
-        {"from": "In Progress", "to": "Done", "guards": ["children_terminal"]}
+        {"from": "In Progress", "to": "Done", "guards": ["children_terminal"]},
+        {"from": ["Approved", "In Progress"], "to": "Cancelled", "guards": ["reason", "children_terminal"]}
       ]
     },
     "Task": {
