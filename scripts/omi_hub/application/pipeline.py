@@ -130,6 +130,39 @@ def reopen_findings(cfg, raw):
             print(f"FINDING mở lại [{p}.{i}] {its[i - 1][1]}")
 
 
+def close_findings(cfg, raw, reason):
+    """Đóng finding mở không qua task (lỗi thời, không làm): `[x] ... (đóng: <lý do>)`."""
+    if not (reason or "").strip():
+        raise RuleError("Cần --reason")
+    for p, idx in findings.parse_codes(raw).items():
+        cid, body = gh.marked_comment(cfg, p, findings.NAME)
+        its = findings.parse(body)
+        bad = [f"{p}.{i}" for i in sorted(idx) if i > len(its) or its[i - 1][0]]
+        if bad:
+            raise RuleError(f"Mã finding không tồn tại/không còn mở: {', '.join(bad)}")
+        its = findings.mark(its, idx, f"đóng: {' '.join(reason.split())}")
+        gh.upsert_comment(cfg, p, cid, findings.render(its))
+        for i in sorted(idx):
+            print(f"FINDING đóng [{p}.{i}] {its[i - 1][1]}")
+
+
+def edit_finding(cfg, code, text):
+    """Sửa nội dung một finding (giữ mã, trạng thái, nguồn)."""
+    if not (text or "").strip():
+        raise RuleError("Cần nội dung mới")
+    want = findings.parse_codes(code)
+    if len(want) != 1 or len(next(iter(want.values()))) != 1:
+        raise RuleError("finding-edit nhận đúng một mã <p>.<i>")
+    (p, (i,)), = want.items()
+    cid, body = gh.marked_comment(cfg, p, findings.NAME)
+    its = findings.parse(body)
+    if i > len(its):
+        raise RuleError(f"Mã finding không tồn tại: {p}.{i}")
+    its = findings.edit(its, i, text)
+    gh.upsert_comment(cfg, p, cid, findings.render(its))
+    print(f"FINDING sửa [{p}.{i}] {its[i - 1][1]}")
+
+
 def start(cfg, wf, n=None):
     cur = tmp_dir(cfg) / "current"
     if n is None and cur.exists():  # đang có task dở: không lấy thêm task mới

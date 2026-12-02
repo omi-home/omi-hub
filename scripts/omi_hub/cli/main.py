@@ -91,6 +91,12 @@ def build_parser():
     p.add_argument("--findings", help='mã "<p>.<i>,..." đã làm trong task này (đặt trong ngoặc kép)')
     p = sub.add_parser("finding-reopen", help="mở lại finding bị đánh dấu xong nhầm")
     p.add_argument("codes", help='"<p>.<i>,..."')
+    p = sub.add_parser("finding-close", help="đóng finding không qua task (lỗi thời/không làm)")
+    p.add_argument("codes", help='"<p>.<i>,..."')
+    p.add_argument("--reason", required=True)
+    p = sub.add_parser("finding-edit", help="sửa nội dung finding, giữ mã")
+    p.add_argument("code", help='"<p>.<i>"')
+    p.add_argument("text")
     for name in ("context", "qa", "accept", "pr-lint"):
         sub.add_parser(name).add_argument("number", type=_num)
     p = sub.add_parser("start")
@@ -153,6 +159,10 @@ def run(a, wf):
         pipeline.submit(cfg, wf, a.number, a.findings)
     elif a.cmd == "finding-reopen":
         pipeline.reopen_findings(cfg, a.codes)
+    elif a.cmd == "finding-close":
+        pipeline.close_findings(cfg, a.codes, a.reason)
+    elif a.cmd == "finding-edit":
+        pipeline.edit_finding(cfg, a.code, a.text)
     elif a.cmd == "impact":
         pipeline.impact(cfg, a.number, a.post)
     elif a.cmd == "status":
