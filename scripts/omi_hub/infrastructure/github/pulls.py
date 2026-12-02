@@ -10,8 +10,9 @@ def issue_branches(cfg, n):
     return [line.split()[0] for line in out.splitlines() if line.strip()]
 
 
-def develop(cfg, n, cwd=None):
-    client.run(["issue", "develop", str(n), "-R", client.repo_full(cfg), "--checkout"], cwd=cwd)
+def develop(cfg, n, cwd=None, name=None):
+    client.run(["issue", "develop", str(n), "-R", client.repo_full(cfg), "--checkout",
+                *(["--name", name] if name else [])], cwd=cwd)
 
 
 def create_pr(cfg, title, body, head, base=None, reviewer=None):

@@ -5,6 +5,12 @@ from omi_hub.domain import text
 
 
 class TestText(unittest.TestCase):
+    def test_branch_name_short_ascii(self):
+        b = text.branch_name(214, "[Bug] qa: sau merge, checkout develop bị Abort vì file 'M' chỉ do stat cache đó")
+        self.assertEqual(b, "214-qa-sau-merge-checkout-develop-bi-abort-v")
+        self.assertEqual(text.branch_name(7, "[Task] Đặt tên"), "7-dat-ten")
+        self.assertEqual(text.branch_name(8, "[Bug] ***"), "8")
+
     def test_build_body(self):
         self.assertEqual(text.build_body("Mô tả", [12, 15], "E001.S001"),
                          "Mô tả\n\n### Affects\n#12 #15\n\n<!-- omi:key=E001.S001 -->")

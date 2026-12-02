@@ -56,7 +56,7 @@ class PipelineGh(FakeGh):
     def issue_branches(self, cfg, n):
         return self.branches.get(n, [])
 
-    def develop(self, cfg, n, cwd=None):
+    def develop(self, cfg, n, cwd=None, name=None):
         self.developed.append(n)
 
 
