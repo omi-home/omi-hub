@@ -224,6 +224,16 @@ class TestFlow(unittest.TestCase):
         self.assertEqual(n, 7)
         self.assertEqual((self.g.issues[7]["parent"], self.st(7), self.g.issues[7]["in_project"]), (1, "Draft", True))
 
+    def test_new_same_title_other_parent_creates(self):  # Bug #215
+        self.g.add(1, "Functional Requirement", "Done")
+        self.g.add(2, "Functional Requirement", "Approved")
+        self.g.add(7, "Task", "Draft", parent=1)
+        self.g.issues[7]["title"] = "[Task] Thêm API"
+        with mock.patch.object(items, "load_templates", return_value={"Task": {"title": {}, "sections": []}}),                 mock.patch.object(items, "check_template", return_value=[]), mock.patch("builtins.print"):
+            self.g.create_issue = mock.Mock(side_effect=RuntimeError("tạo mới"))
+            with self.assertRaisesRegex(RuntimeError, "tạo mới"):  # không gộp vào #7 của parent khác
+                items.new_item(CFG, WF, "Task", "Thêm API", parent=2)
+
     def test_ac129_2_move_from_no_status_only_to_initial(self):
         self.g.add(7, "Task", None)
         with self.assertRaisesRegex(RuleError, "chỉ chuyển được về 'Draft'"):
