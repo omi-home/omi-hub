@@ -126,9 +126,8 @@ def rollup_up(cfg, wf, snap, trigger):
     rollup_up(cfg, wf, p, new)
 
 
-def _complete(cfg, n, parent, status, priority, estimate):
-    s = gh.issue_snapshot(cfg, n)
-    added = []
+def _complete(cfg, s, parent, status, priority, estimate):
+    n, added = s["number"], []
     if parent and not s["parent"]:
         gh.add_sub_issue(cfg, parent, gh.issue_db_id(cfg, n))
         added.append(f"parent #{parent}")
@@ -143,7 +142,9 @@ def _complete(cfg, n, parent, status, priority, estimate):
             gh.set_field(cfg, item, "Priority", priority)
         if estimate is not None:
             gh.set_field(cfg, item, "Estimate", estimate)
-    print(f"#{n} đã có (cùng type + title) → {'bổ sung ' + ', '.join(added) if added else 'đủ, không đổi'}; không tạo trùng")
+    where = f", parent #{s['parent']['number']}" if s["parent"] else ""
+    print(f"#{n} đã có (cùng type + title{where}, {s['status'] or 'chưa có Status'}) →"
+          f" {'bổ sung ' + ', '.join(added) if added else 'đủ, không đổi'}; không tạo trùng")
     return n
 
 
@@ -170,8 +171,12 @@ def new_item(cfg, wf, type_, title, parent=None, affects=(), milestone=None, pri
         gh.issue_db_id(cfg, a)  # GhError nếu không tồn tại
     blocker_ids = [gh.issue_db_id(cfg, b) for b in blocked_by]  # kiểm tồn tại trước khi tạo
     old = gh.open_issue_by_title(cfg, title)
-    if old:  # lần trước lỗi giữa chừng (hoặc gọi lại): bổ sung phần thiếu, không tạo trùng
-        n = _complete(cfg, old, parent, status, priority, estimate)
+    osnap = gh.issue_snapshot(cfg, old) if old else None
+    if osnap and parent and osnap["parent"] and osnap["parent"]["number"] != parent:
+        print(f"#{old} cùng title nhưng thuộc parent #{osnap['parent']['number']} → tạo mới dưới #{parent}")
+        osnap = None
+    if osnap:  # lần trước lỗi giữa chừng (hoặc gọi lại): bổ sung phần thiếu, không tạo trùng
+        n = _complete(cfg, osnap, parent, status, priority, estimate)
         _link_blockers(cfg, n, blocked_by, blocker_ids)
         return n
     issue = gh.create_issue(cfg, title, full, type_, milestone)
