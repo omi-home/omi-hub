@@ -63,8 +63,17 @@ def check_pr(pr_tpl, title, body):
     return errs + _check_sections(pr_tpl["sections"], body)
 
 
+OPTIONAL = " (tùy chọn)"  # hậu tố `skeleton` in cho mục không bắt buộc
+
+
+def _heading(h):
+    """Tên mục như người/LLM chép từ `template` (có thể kèm hậu tố tùy chọn) → heading thật."""
+    return h.strip().removesuffix(OPTIONAL.strip()).strip()
+
+
 def replace_section(tpl, type_, body, heading, value):
     """Thay nội dung mục `### heading`; chưa có thì chèn trước marker omi (hoặc cuối body)."""
+    heading = _heading(heading)
     if heading not in {s["heading"] for s in tpl[type_]["sections"]}:
         raise RuleError(f"{type_} không có mục: {heading}")
     block = f"### {heading}\n{value.strip()}\n\n"
@@ -78,6 +87,7 @@ def replace_section(tpl, type_, body, heading, value):
 
 def fill(tpl, type_, fields):
     """Dựng body từ {heading: value}; mục không truyền mà có default thật (placeholder=false) dùng default."""
+    fields = {_heading(k): v for k, v in fields.items()}
     unknown = set(fields) - {s["heading"] for s in tpl[type_]["sections"]}
     if unknown:
         raise RuleError(f"{type_} không có mục: {', '.join(sorted(unknown))}")
@@ -95,7 +105,7 @@ def skeleton(tpl, type_):
     lines = [f"Title: {p}{t['title']['hint']}  (ví dụ: {p}{t['title']['example']})",
              "(CLI tự thêm prefix nếu thiếu)", ""]
     for s in t["sections"]:
-        mark = "" if s["required"] else " (tùy chọn)"
+        mark = "" if s["required"] else OPTIONAL
         lines += [f"### {s['heading']}{mark}",
                   s.get("default") or ("|".join(s["options"]) if s.get("options") else f"<{s.get('hint', '')}>"), ""]
     return "\n".join(lines).rstrip() + "\n"
