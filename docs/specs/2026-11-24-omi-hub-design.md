@@ -485,7 +485,7 @@ Bị Blocked (vượt rework) → dừng, báo người.
 
 ### 6.4 Change Request và Bug
 
-- **Change Request**: `omi new "Change Request" "..." --parent <Epic> --affects 12,15` → Triage. `impact N --post` (script) đăng danh sách item bị ảnh hưởng kèm marker `<!-- omi:impact -->`; Claude chỉ đề xuất Task thêm/hủy dựa trên danh sách đó. Người duyệt → Approved. Claude tạo Task dưới Change Request. Task chạy vòng 6.3. Change Request tự Done khi Task xong; khi đó plugin comment changelog ("Thay đổi theo Change Request #x đã hoàn tất") lên từng item Affects (comment thay vì sửa body để không ghi đè nội dung người viết).
+- **Change Request**: `omi new "Change Request" "..." --parent <Epic> --affects 12,15` → Triage. Epic đã Done → `new` tự mở lại Epic về In Progress (CR xong thì rollup về Done). `impact N --post` (script) đăng danh sách item bị ảnh hưởng kèm marker `<!-- omi:impact -->`; Claude chỉ đề xuất Task thêm/hủy dựa trên danh sách đó. Người duyệt → Approved. Claude tạo Task dưới Change Request. Task chạy vòng 6.3. Change Request tự Done khi Task xong; khi đó plugin comment changelog ("Thay đổi theo Change Request #x đã hoàn tất") lên từng item Affects (comment thay vì sửa body để không ghi đè nội dung người viết).
 - **Bug**: `omi new Bug "..." --affects 42 --milestone M` → Triage. Bước tái hiện rõ ràng → Ready; không phải lỗi/trùng → Cancelled + lý do. Sau đó chạy vòng 6.3; bước đầu là viết test tái hiện (fail) rồi mới sửa (TDD), không tốn thêm lượt LLM riêng cho triage.
 
 ### 6.5 Audit (GitHub Action)

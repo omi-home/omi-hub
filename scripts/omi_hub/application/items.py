@@ -170,6 +170,8 @@ def new_item(cfg, wf, type_, title, parent=None, affects=(), milestone=None, pri
     for a in affects:
         gh.issue_db_id(cfg, a)  # GhError nếu không tồn tại
     blocker_ids = [gh.issue_db_id(cfg, b) for b in blocked_by]  # kiểm tồn tại trước khi tạo
+    if psnap and type_ == "Change Request" and psnap["status"] == "Done":
+        reopen_for_cr(cfg, psnap, title)
     old = gh.open_issue_by_title(cfg, title)
     osnap = gh.issue_snapshot(cfg, old) if old else None
     if osnap and parent and osnap["parent"] and osnap["parent"]["number"] != parent:
@@ -191,6 +193,14 @@ def new_item(cfg, wf, type_, title, parent=None, affects=(), milestone=None, pri
     print(f"#{issue['number']} {type_} '{title}' → {status}")
     _link_blockers(cfg, issue["number"], blocked_by, blocker_ids)
     return issue["number"]
+
+
+def reopen_for_cr(cfg, p, title):
+    """Change Request mới dưới Epic đã Done → mở lại Epic (In Progress); CR xong thì rollup Epic về Done."""
+    gh.reopen(cfg, p["number"])
+    gh.set_field(cfg, p["item_id"], "Status", "In Progress")
+    gh.comment(cfg, p["number"], f"**Done → In Progress**: Tự động mở lại vì có Change Request mới: {title}")
+    print(f"#{p['number']} {p['type']}: Done → In Progress (mở lại cho Change Request)")
 
 
 def _link_blockers(cfg, n, nums, ids):

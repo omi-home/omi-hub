@@ -141,6 +141,10 @@ def close(cfg, n, reason):
             raise
 
 
+def reopen(cfg, n):
+    client.rest("PATCH", f"{client.repo_path(cfg)}/issues/{n}", {"state": "open"})
+
+
 def assign_self(cfg, n):
     client.run(["issue", "edit", str(n), "-R", client.repo_full(cfg), "--add-assignee", "@me"])
 
