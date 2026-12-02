@@ -1,3 +1,4 @@
+# Action ghim theo commit SHA (tag ghi đè được).
 name: omi-audit
 on:
   issues:
@@ -16,9 +17,10 @@ jobs:
       (github.event_name != 'pull_request' || github.event.action == 'closed') &&
       (github.event_name != 'issues' || github.event.issue.title != 'OMI Audit')
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: __OMI_HUB_REPO__
           path: .omi-hub
@@ -30,9 +32,10 @@ jobs:
   pr-lint:
     if: github.event_name == 'pull_request' && github.event.action != 'closed'
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
           repository: __OMI_HUB_REPO__
           path: .omi-hub

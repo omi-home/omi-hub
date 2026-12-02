@@ -112,6 +112,8 @@ class TestDoctor(unittest.TestCase):
         wf = self.ws / "app/.github/workflows/omi-audit.yml"
         wf.write_bytes(wf.read_bytes().replace(b"\r\n", b"\n").replace(b"\n", b"\r\n"))  # CRLF do autocrlf không tính là lệch
         self.assertTrue(self.line(self.run_doctor()[1], ".github").startswith("OK"))
+        wf.write_text("# ghi chú riêng của repo (#637)\n" + wf.read_text(encoding="utf-8"), encoding="utf-8")
+        self.assertTrue(self.line(self.run_doctor()[1], ".github").startswith("OK"))  # Bug #224: comment không tính
         wf.write_text("cũ", encoding="utf-8")
         (self.ws / "app/.github/ISSUE_TEMPLATE/bug.yml").unlink()
         line = self.line(self.run_doctor()[1], ".github")
